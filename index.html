@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Official Release | THE BUG BULLETIN</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; font-family: 'Poppins', sans-serif;
+            background-color: #0a0a0a;
+        }
+
+        /* The Launch Screen */
+        #release-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 1000; background: radial-gradient(circle, #1a1a1a 0%, #000 100%);
+            transition: opacity 1.5s ease;
+        }
+
+        .book-title {
+            color: #fff;
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2rem, 8vw, 3.5rem);
+            margin-bottom: 80px;
+            letter-spacing: 4px;
+            text-align: center;
+            z-index: 2;
+            text-shadow: 0 0 30px rgba(255,255,255,0.1);
+        }
+
+        /* RIBBON SYSTEM */
+        .ribbon-wrapper {
+            position: relative; width: 100%; height: 100px;
+            display: flex; justify-content: center; align-items: center;
+            perspective: 1200px;
+        }
+
+        .ribbon-half {
+            position: absolute; height: 60px; width: 50%;
+            background: linear-gradient(to bottom, #b30000, #ff1a1a, #800000);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            z-index: 1;
+            transition: transform 1.8s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 1.2s;
+        }
+
+        #ribbon-left { left: 0; transform-origin: left; border-right: 1px solid rgba(0,0,0,0.3); }
+        #ribbon-right { right: 0; transform-origin: right; border-left: 1px solid rgba(0,0,0,0.3); }
+
+        /* SCISSOR SYSTEM */
+        #scissor-container {
+            position: absolute;
+            font-size: 90px;
+            z-index: 1005;
+            display: none;
+            pointer-events: none;
+            filter: drop-shadow(0 0 15px rgba(212,175,55,0.6));
+        }
+
+        .snip-animation {
+            display: block !important;
+            animation: snipAction 0.7s ease-in-out forwards;
+        }
+
+        @keyframes snipAction {
+            0% { transform: scale(0.3) rotate(0deg); opacity: 0; }
+            40% { transform: scale(1.3) rotate(-30deg); opacity: 1; }
+            70% { transform: scale(1.1) rotate(10deg); opacity: 1; }
+            100% { transform: scale(0) rotate(0deg); opacity: 0; }
+        }
+
+        /* THE GOLD SEAL BUTTON */
+        #release-btn {
+            z-index: 1001; padding: 20px; width: 180px; height: 180px;
+            font-size: 1.1rem; font-weight: 600; color: #3d2b00;
+            background: linear-gradient(45deg, #d4af37, #f9e27d, #b8860b);
+            border: 5px solid #8b6508; border-radius: 50%;
+            cursor: pointer; box-shadow: 0 0 50px rgba(212, 175, 55, 0.5);
+            text-transform: uppercase; letter-spacing: 2px;
+            transition: all 0.4s ease;
+            display: flex; align-items: center; justify-content: center; text-align: center;
+            line-height: 1.2;
+        }
+
+        #release-btn:hover { transform: scale(1.05); box-shadow: 0 0 70px rgba(255, 215, 0, 0.7); }
+
+        /* CUTTING EFFECT - GRAVITY FALL */
+        .cut-left { transform: rotateZ(-45deg) translateY(800px) translateX(-100px); opacity: 0; }
+        .cut-right { transform: rotateZ(45deg) translateY(800px) translateX(100px); opacity: 0; }
+
+        /* THE REVEALED CONTENT */
+        #flipbook-container {
+            width: 100%; height: 100vh;
+            display: none; opacity: 0;
+            transition: opacity 2s ease-in;
+        }
+
+        iframe { width: 100%; height: 100%; border: none; }
+
+        .footer-hint {
+            margin-top: 50px; color: #555;
+            font-size: 0.8rem; letter-spacing: 5px;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="snd-cut" src="https://assets.mixkit.co/active_storage/sfx/614/614-preview.mp3"></audio>
+    <audio id="snd-fanfare" src="https://assets.mixkit.co/active_storage/sfx/2014/2014-preview.mp3"></audio>
+
+    <div id="release-overlay">
+        <h1 class="book-title">THE BUG BULLETIN</h1>
+        
+        <div class="ribbon-wrapper">
+            <div id="ribbon-left" class="ribbon-half"></div>
+            
+            <div id="scissor-container">✂️</div>
+            
+            <button id="release-btn">Tap to Cut Ribbon</button>
+            
+            <div id="ribbon-right" class="ribbon-half"></div>
+        </div>
+
+        <div class="footer-hint">Official Digital Launch</div>
+    </div>
+
+    <div id="flipbook-container">
+        <iframe src="https://heyzine.com/flip-book/4e63512c42.html" allowfullscreen></iframe>
+    </div>
+
+    <script>
+        const btn = document.getElementById('release-btn');
+        const overlay = document.getElementById('release-overlay');
+        const rLeft = document.getElementById('ribbon-left');
+        const rRight = document.getElementById('ribbon-right');
+        const scissor = document.getElementById('scissor-container');
+        const fbContainer = document.getElementById('flipbook-container');
+        const sndCut = document.getElementById('snd-cut');
+        const sndFanfare = document.getElementById('snd-fanfare');
+
+        btn.addEventListener('click', () => {
+            // 1. Show Scissor Snip & Sound
+            scissor.classList.add('snip-animation');
+            sndCut.play();
+
+            // 2. Short pause for visual "snip" before ribbons fall
+            setTimeout(() => {
+                sndFanfare.play();
+                rLeft.classList.add('cut-left');
+                rRight.classList.add('cut-right');
+                
+                // Shrink and Spin the Seal
+                btn.style.transform = 'scale(0) rotate(360deg)';
+                btn.style.opacity = '0';
+                btn.style.pointerEvents = 'none';
+
+                // 3. Confetti Burst
+                confetti({
+                    particleCount: 250,
+                    spread: 100,
+                    origin: { y: 0.5 },
+                    colors: ['#D4AF37', '#FF0000', '#FFFFFF', '#000000']
+                });
+            }, 400);
+
+            // 4. Reveal the Flipbook smoothly
+            setTimeout(() => {
+                overlay.style.opacity = '0';
+                fbContainer.style.display = 'block';
+                setTimeout(() => {
+                    fbContainer.style.opacity = '1';
+                    overlay.style.display = 'none';
+                }, 100);
+            }, 1800);
+        });
+    </script>
+</body>
+</html>
